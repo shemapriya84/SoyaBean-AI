@@ -1,0 +1,5 @@
+import { db } from "hatchable";
+export function fail(res, status, message) { return res.status(status).json({error:message}); }
+export function num(v, fallback=0) { const n=Number(v); return Number.isFinite(n)?n:fallback; }
+export async function audit(userId, action, entity, entityId=null, details={}) { await db.query("INSERT INTO audit_logs (user_id, action, entity, entity_id, details) VALUES ($1,$2,$3,$4,$5::jsonb)",[userId,action,entity,entityId,JSON.stringify(details)]); }
+export function csvRows(text) { const lines=text.replace(/^\uFEFF/,"").split(/\r?\n/).filter(x=>x.trim()); if(lines.length<2) return []; const parse=line=>{const out=[];let cur="",q=false;for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'&&line[i+1]==='"'&&q){cur+='"';i++;}else if(c==='"')q=!q;else if(c===','&&!q){out.push(cur.trim());cur="";}else cur+=c;}out.push(cur.trim());return out;};const headers=parse(lines[0]).map(x=>x.toLowerCase());return lines.slice(1).map(line=>{const vals=parse(line),o={};headers.forEach((h,i)=>o[h]=vals[i]??"");return o;}); }

@@ -1,0 +1,5 @@
+import { db } from "hatchable";
+import { resolveWorkspace } from "lib/workspace.js";
+import { audit, num, fail } from "lib/common.js";
+export const access="user"; export const methods=["GET","POST"];
+export default async function(req,res){const u=await resolveWorkspace(req);if(req.method==="GET"){const {rows}=await db.query("SELECT id,name,supplier_type,location,contact,capacity_mt,quality,active FROM suppliers WHERE user_id=$1 ORDER BY created_at DESC",[u]);return res.json({suppliers:rows});}const b=req.body||{};if(!b.name||!b.supplier_type)return fail(res,400,"Supplier name and type are required.");const {rows}=await db.query("INSERT INTO suppliers(user_id,name,supplier_type,location,contact,capacity_mt,quality) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id",[u,String(b.name),String(b.supplier_type),String(b.location||""),String(b.contact||""),num(b.capacity_mt),String(b.quality||"")]);await audit(u,"created","supplier",rows[0].id,{name:b.name});res.json({ok:true,id:rows[0].id});}

@@ -1,0 +1,4 @@
+import { db } from "hatchable";
+export const access = "user";
+export const methods = ["GET"];
+export default async function(req,res){const u=req.user.id;const [p,s,q,i,plans]=await Promise.all([db.query("SELECT observed_on,market,location,price_per_mt,source FROM soybean_prices WHERE user_id=$1 ORDER BY observed_on DESC LIMIT 12",[u]),db.query("SELECT count(*)::int AS count FROM suppliers WHERE user_id=$1 AND active=true",[u]),db.query("SELECT count(*)::int AS count FROM supplier_quotes WHERE user_id=$1",[u]),db.query("SELECT stock_mt,safety_stock_mt,expected_demand_mt FROM inventory WHERE user_id=$1 LIMIT 1",[u]),db.query("SELECT count(*)::int AS count FROM procurement_plans WHERE user_id=$1 AND status='Pending review'",[u])]);res.json({prices:p.rows.reverse(),supplierCount:s.rows[0].count,quoteCount:q.rows[0].count,inventory:i.rows[0]||null,pendingPlans:plans.rows[0].count});}

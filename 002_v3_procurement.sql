@@ -1,0 +1,15 @@
+ALTER TABLE soybean_prices ADD COLUMN IF NOT EXISTS min_price_per_qtl NUMERIC;
+ALTER TABLE soybean_prices ADD COLUMN IF NOT EXISTS max_price_per_qtl NUMERIC;
+ALTER TABLE soybean_prices ADD COLUMN IF NOT EXISTS modal_price_per_qtl NUMERIC;
+ALTER TABLE soybean_prices ADD COLUMN IF NOT EXISTS unit TEXT NOT NULL DEFAULT 'INR/MT';
+ALTER TABLE soybean_prices ADD COLUMN IF NOT EXISTS source_record_id TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS soybean_prices_source_record_uidx ON soybean_prices(user_id,source,source_record_id) WHERE source_record_id IS NOT NULL;
+ALTER TABLE procurement_plans ADD COLUMN IF NOT EXISTS quality_requirements JSONB NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE procurement_plans ADD COLUMN IF NOT EXISTS constraints_snapshot JSONB NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE procurement_plans ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
+CREATE TABLE IF NOT EXISTS price_model_runs (id UUID PRIMARY KEY DEFAULT gen_random_uuid(),user_id TEXT NOT NULL,model_name TEXT NOT NULL,train_observations INTEGER NOT NULL,test_observations INTEGER NOT NULL,mae NUMERIC,rmse NUMERIC,mape NUMERIC,naive_mae NUMERIC,selected BOOLEAN NOT NULL DEFAULT false,metrics JSONB NOT NULL DEFAULT '{}'::jsonb,created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS price_model_runs_user_idx ON price_model_runs(user_id,created_at DESC);
+CREATE TABLE IF NOT EXISTS procurement_approvals (id UUID PRIMARY KEY DEFAULT gen_random_uuid(),user_id TEXT NOT NULL,plan_id UUID NOT NULL REFERENCES procurement_plans(id),status TEXT NOT NULL DEFAULT 'Pending',requested_by TEXT NOT NULL,reviewed_by TEXT,review_note TEXT,requested_at TIMESTAMPTZ NOT NULL DEFAULT now(),reviewed_at TIMESTAMPTZ,CHECK(status IN ('Pending','Approved','Rejected','Changes requested')));
+CREATE INDEX IF NOT EXISTS procurement_approvals_user_idx ON procurement_approvals(user_id,requested_at DESC);
+CREATE TABLE IF NOT EXISTS procurement_audit_events (id UUID PRIMARY KEY DEFAULT gen_random_uuid(),user_id TEXT NOT NULL,plan_id UUID NOT NULL,actor_id TEXT NOT NULL,event TEXT NOT NULL,note TEXT,metadata JSONB NOT NULL DEFAULT '{}'::jsonb,created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS procurement_audit_plan_idx ON procurement_audit_events(user_id,plan_id,created_at);
